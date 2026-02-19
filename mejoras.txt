@@ -1,0 +1,74 @@
+🔴 Backend — Cosas que arreglaría primero
+
+1. El servidor de desarrollo no debería servir producción Ahora usas python api.py que arranca el servidor de desarrollo de Flask. En producción nunca debe usarse así — no es concurrente, no es seguro, y cae con facilidad. El fix es añadir Gunicorn:
+dockerfile
+
+# Dockerfile, CMD de producción
+CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:8080", "api:app"]
+
+Con 4 workers puedes atender múltiples peticiones simultáneas sin que una bloquee las demás.
+
+2. El fichero JSON no escala bien bajo carga Ahora cada petición a /wifi/clients abre, parsea, modifica y reescribe el JSON entero. Funciona bien con decenas de dispositivos, pero es frágil. El siguiente paso natural sería SQLite, que viene en la stdlib de Python (sin instalar nada) y resuelve concurrencia y queries sin esfuerzo:
+python
+
+import sqlite3
+
+def init_db():
+    con = sqlite3.connect(DB_PATH)
+    con.execute("""
+        CREATE TABLE IF NOT EXISTS history (
+            mac TEXT PRIMARY KEY,
+            ip TEXT, hostname TEXT, last_seen TEXT
+        )
+    """)
+    con.commit()
+
+Para tu escala (decenas o cientos de MACs) SQLite es más que suficiente y evita el Lock manual que tienes ahora.
+
+3. No hay logging estructurado Los print() que hay ahora no aparecen bien en los logs de Docker y no tienen nivel de severidad. Con el módulo logging estándar:
+python
+
+import logging
+logging.basicConfig(level=logging.INFO)
+log = logging.getLogger(__name__)
+
+log.info("Consultando AP %s", ap_name)
+log.error("Error DHCP: %s", e)
+
+Esto hace que docker logs wifi-backend sea mucho más útil.
+🟡 Backend — Mejoras de calidad
+
+4. Los timeouts de los APs son muy agresivos timeout=2 para los APs puede generar falsos negativos si hay algo de latencia en la red interna. Un valor de 4-5 segundos es más seguro, o mejor aún, hacerlo configurable por variable de entorno.
+
+5. Las peticiones a los APs son secuenciales Ahora el bucle visita ap1, luego ap2, luego ap3 uno detrás de otro. Si cada uno tarda 2 segundos, la respuesta tarda 6s. Con ThreadPoolExecutor se hacen en paralelo:
+python
+
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+with ThreadPoolExecutor(max_workers=len(APS)) as ex:
+    futures = {ex.submit(query_ap, name, url): name for name, url in APS.items()}
+    for f in as_completed(futures):
+        all_clients.extend(f.result())
+
+El usuario notaría la diferencia inmediatamente.
+🟢 Frontend — Mejoras de UX
+
+6. El historial no se refresca solo Ahora el historial solo se actualiza cuando llega una respuesta de /wifi/clients. Si abres la página por primera vez, el historial carga bien, pero si lo dejas abierto mucho tiempo los "Último visto" se quedan congelados visualmente. Un setInterval de 60 segundos que llame a fetchAndRenderHistory() lo mantendría fresco.
+
+7. No hay feedback de carga en el historial Cuando la página arranca, el historial aparece vacío un instante antes de cargarse. Un spinner o texto "Cargando..." mientras llega la respuesta del servidor daría sensación de más pulido.
+
+8. Los "Último visto" son estáticos El texto "Hace 5 min" se calcula al renderizar pero no se actualiza. Si dejas la página abierta una hora, seguirá poniendo "Hace 5 min". Un setInterval de 60s que recalcule los textos sin pedir al servidor (con los datos ya en memoria) lo resolvería.
+🔵 Arquitectura — Para cuando quieras crecer
+
+9. No hay autenticación Cualquiera en tu red puede ver el dashboard y hacer kick de clientes. Añadir autenticación básica con Flask-Login o incluso HTTP Basic Auth con Nginx por delante sería el paso lógico si esto vive en una red no 100% confiable.
+
+10. Los APs están hardcodeados
+python
+
+APS = {"ap1": "http://10.10.0.5", ...}
+
+Moverlos a una variable de entorno o a un fichero de configuración config.json montado como volumen permitiría cambiar la infraestructura sin tocar el código ni rebuildar la imagen.
+
+¿Por dónde empezaría yo? En este orden: 5 → 1 → 2 → 10. El paralelismo de APs (5) es el que más impacto visual tiene, Gunicorn (1) es imprescindible antes de llamarlo producción, y los demás son mejoras de solidez progresivas.
+
+¿Quieres que implemente alguna de estas?

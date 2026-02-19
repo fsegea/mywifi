@@ -1,0 +1,15 @@
+services:
+  wifi-backend:
+    image: fsegea/mywifi:latest
+    container_name: mywifi
+    restart: unless-stopped
+    ports:
+      - "8200:8080"
+    volumes:
+      - wifi-history:/data          # historial persistente entre reinicios
+    environment:
+      - FLASK_ENV=production
+      - HISTORY_FILE=/data/device_history.json
+
+volumes:
+  wifi-history:

@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WiFi Clients Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --border: #334155;
+            --shadow: rgba(0, 0, 0, 0.3);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: var(--bg-secondary);
+            border-radius: 1rem;
+            padding: 1.5rem 2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 6px var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .header h1 {
+            font-size: 1.875rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .view-toggle-group {
+            display: flex;
+            gap: 0.5rem;
+            background: var(--bg-tertiary);
+            padding: 0.375rem;
+            border-radius: 0.5rem;
+        }
+
+        .view-toggle-btn {
+            padding: 0.5rem 1rem;
+            background: transparent;
+            color: var(--text-secondary);
+            border: none;
+            border-radius: 0.375rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .view-toggle-btn:hover {
+            color: var(--text-primary);
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .view-toggle-btn.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        .auto-refresh-toggle {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: var(--bg-tertiary);
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .auto-refresh-toggle:hover {
+            background: var(--border);
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 48px;
+            height: 24px;
+            background: var(--bg-primary);
+            border-radius: 12px;
+            transition: background 0.3s ease;
+        }
+
+        .toggle-switch.active {
+            background: var(--success);
+        }
+
+        .toggle-slider {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s ease;
+        }
+
+        .toggle-switch.active .toggle-slider {
+            transform: translateX(24px);
+        }
+
+        .refresh-btn {
+            padding: 0.5rem 1.25rem;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .refresh-btn:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+
+        .refresh-btn:active {
+            transform: translateY(0);
+        }
+
+        .refresh-btn.loading {
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            padding: 1.25rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 2px 4px var(--shadow);
+            border-left: 4px solid var(--accent);
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .table-container {
+            background: var(--bg-secondary);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px var(--shadow);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 900px;
+        }
+
+        thead {
+            background: var(--bg-tertiary);
+        }
+
+        th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 2px solid var(--border);
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        th:hover {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--accent);
+        }
+
+        th.sortable::after {
+            content: '⇅';
+            margin-left: 0.5rem;
+            opacity: 0.3;
+            font-size: 0.75rem;
+        }
+
+        th.sort-asc::after {
+            content: '▲';
+            opacity: 1;
+            color: var(--accent);
+        }
+
+        th.sort-desc::after {
+            content: '▼';
+            opacity: 1;
+            color: var(--accent);
+        }
+
+        tbody tr {
+            border-bottom: 1px solid var(--border);
+            transition: background 0.2s ease;
+        }
+
+        tbody tr:hover {
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        td {
+            padding: 1rem;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .mac-address {
+            font-family: 'Courier New', monospace;
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        .hostname {
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .rssi-good {
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        .rssi-medium {
+            color: var(--warning);
+            font-weight: 600;
+        }
+
+        .rssi-bad {
+            color: var(--danger);
+            font-weight: 600;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 0.375rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-primary {
+            background: rgba(59, 130, 246, 0.2);
+            color: #60a5fa;
+        }
+
+        .kick-btn {
+            padding: 0.375rem 0.875rem;
+            background: var(--danger);
+            color: white;
+            border: none;
+            border-radius: 0.375rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .kick-btn:hover {
+            background: #dc2626;
+            transform: scale(1.05);
+        }
+
+        .kick-btn:active {
+            transform: scale(0.95);
+        }
+
+        .table-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .table-section-header {
+            background: var(--bg-tertiary);
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem 0.5rem 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--accent);
+        }
+
+        .table-section-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .table-section-count {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            background: var(--bg-secondary);
+            padding: 0.25rem 0.75rem;
+            border-radius: 0.375rem;
+        }
+
+        .table-section .table-container {
+            border-radius: 0 0 1rem 1rem;
+            margin-bottom: 0;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-muted);
+        }
+
+        .empty-state svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 1rem;
+            }
+
+            .header h1 {
+                font-size: 1.5rem;
+            }
+
+            .table-container {
+                padding: 1rem;
+            }
+
+            th, td {
+                padding: 0.75rem 0.5rem;
+                font-size: 0.8125rem;
+            }
+
+            .stats {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .last-update {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .uptime {
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            letter-spacing: 0.03em;
+        }
+
+        .history-section {
+            margin-top: 2rem;
+        }
+
+        .history-section-header {
+            background: var(--bg-tertiary);
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem 0.5rem 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #8b5cf6;
+        }
+
+        .history-section-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .history-section-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .history-count {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            background: var(--bg-secondary);
+            padding: 0.25rem 0.75rem;
+            border-radius: 0.375rem;
+        }
+
+        .clear-history-btn {
+            padding: 0.25rem 0.75rem;
+            background: rgba(239, 68, 68, 0.15);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 0.375rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .clear-history-btn:hover {
+            background: rgba(239, 68, 68, 0.3);
+        }
+
+        .history-table-container {
+            background: var(--bg-secondary);
+            border-radius: 0 0 1rem 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px var(--shadow);
+            overflow-x: auto;
+        }
+
+        .history-table-container table {
+            min-width: 600px;
+        }
+
+        .last-seen-fresh {
+            color: var(--success);
+            font-weight: 500;
+        }
+
+        .last-seen-recent {
+            color: var(--warning);
+            font-weight: 500;
+        }
+
+        .last-seen-old {
+            color: var(--text-muted);
+        }
+
+        #history-table input[type="checkbox"] {
+            width: 15px;
+            height: 15px;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        tbody tr.selected-row {
+            background: rgba(59, 130, 246, 0.08);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>📡 WiFi Clients Dashboard</h1>
+                <div class="last-update">
+                    <span class="status-indicator"></span>
+                    <span id="last-update-text">Cargando...</span>
+                </div>
+            </div>
+            <div class="controls">
+                <div class="view-toggle-group">
+                    <button class="view-toggle-btn active" id="btn-view-all" onclick="setViewMode('all')">
+                        📊 Vista General
+                    </button>
+                    <button class="view-toggle-btn" id="btn-view-ap" onclick="setViewMode('by-ap')">
+                        🏢 Por AP
+                    </button>
+                    <button class="view-toggle-btn" id="btn-view-iface" onclick="setViewMode('by-iface')">
+                        🔌 Por Iface
+                    </button>
+                </div>
+                <div class="auto-refresh-toggle" onclick="toggleAutoRefresh()">
+                    <div class="toggle-switch" id="toggle-switch">
+                        <div class="toggle-slider"></div>
+                    </div>
+                    <span>Auto-refresh (5s)</span>
+                </div>
+                <button class="refresh-btn" onclick="manualRefresh()" id="refresh-btn">
+                    <span>🔄</span>
+                    <span>Actualizar</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="stats" id="stats-container">
+            <div class="stat-card">
+                <div class="stat-label">Clientes Totales</div>
+                <div class="stat-value" id="total-clients">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">APs Activos</div>
+                <div class="stat-value" id="active-aps">0</div>
+            </div>
+        </div>
+
+        <div id="tables-container"></div>
+
+        <div class="history-section">
+            <div class="history-section-header">
+                <div class="history-section-title">🕓 Historial de Dispositivos</div>
+                <div class="history-section-actions">
+                    <span class="history-count" id="history-count">0 dispositivos</span>
+                    <button class="clear-history-btn" onclick="clearHistory()">🗑 Limpiar</button>
+                </div>
+            </div>
+            <div class="history-table-container">
+                <table id="history-table">
+                    <thead>
+                        <tr>
+                            <th style="width:2.5rem"><input type="checkbox" id="history-select-all" onclick="toggleSelectAll(this)" title="Seleccionar todo"></th>
+                            <th>MAC</th>
+                            <th>Hostname</th>
+                            <th>IP</th>
+                            <th>Último visto</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-tbody">
+                        <tr>
+                            <td colspan="5" class="empty-state">Sin datos aún...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let autoRefreshEnabled = false;
+        let refreshInterval = null;
+        let clientsData = [];
+        let currentSortColumn = null;
+        let currentSortDirection = 'asc';
+        let viewMode = 'all'; // 'all', 'by-ap', 'by-iface'
+
+        // ── Uptime formatter ──────────────────────────────────────────────────
+        // assoc_time comes as "YYYY-MM-DD HH:MM:SS" (local time on the AP)
+        function formatUptime(assocTime) {
+            if (!assocTime) return '-';
+            // Replace space with T so Date.parse works cross-browser
+            const connected = new Date(String(assocTime).replace(' ', 'T'));
+            if (isNaN(connected.getTime())) return '-';
+            let seconds = Math.floor((Date.now() - connected.getTime()) / 1000);
+            if (seconds < 0) seconds = 0;
+            const d = Math.floor(seconds / 86400);
+            const h = Math.floor((seconds % 86400) / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            const s = seconds % 60;
+            const parts = [];
+            if (d > 0) parts.push(`${d}d`);
+            parts.push(String(h).padStart(2,'0') + 'h');
+            parts.push(String(m).padStart(2,'0') + 'm');
+            parts.push(String(s).padStart(2,'0') + 's');
+            return parts.join(' ');
+        }
+
+        // ── Device History (persisted en servidor via API) ────────────────────
+        // El servidor actualiza el historial en /wifi/clients automáticamente.
+        // El frontend solo lee y borra vía API.
+
+        async function updateHistory() {
+            await fetchAndRenderHistory();
+        }
+
+        // Caché local del historial — permite recalcular textos sin red
+        let _historyCache = [];
+
+        async function fetchAndRenderHistory() {
+            try {
+                const res = await fetch('/wifi/history');
+                const entries = await res.json();
+                _historyCache = entries;
+                renderHistory(entries);
+            } catch (e) {
+                console.error('Error cargando historial:', e);
+            }
+        }
+
+        // Recalcula solo los textos "Hace X min" usando la caché local.
+        // Se llama cada 60s sin hacer ninguna petición al servidor.
+        function refreshLastSeenTexts() {
+            if (_historyCache.length === 0) return;
+            const rows = document.querySelectorAll('#history-tbody tr[data-mac]');
+            rows.forEach(row => {
+                const mac = row.dataset.mac;
+                const entry = _historyCache.find(e => e.mac === mac);
+                if (!entry) return;
+                const ls = formatLastSeen(entry.last_seen);
+                const cell = row.querySelector('.last-seen-cell');
+                if (cell) {
+                    cell.className = `last-seen-cell ${ls.cls}`;
+                    cell.textContent = ls.text;
+                }
+            });
+        }
+
+        function formatLastSeen(isoString) {
+            if (!isoString) return '-';
+            const date = new Date(isoString);
+            const diffMs = Date.now() - date.getTime();
+            const diffMin = Math.floor(diffMs / 60000);
+            if (diffMin < 1)  return { text: 'Ahora mismo', cls: 'last-seen-fresh' };
+            if (diffMin < 10) return { text: `Hace ${diffMin} min`, cls: 'last-seen-fresh' };
+            if (diffMin < 60) return { text: `Hace ${diffMin} min`, cls: 'last-seen-recent' };
+            const diffH = Math.floor(diffMin / 60);
+            if (diffH < 24)   return { text: `Hace ${diffH}h`, cls: 'last-seen-recent' };
+            return { text: date.toLocaleString('es-ES', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }), cls: 'last-seen-old' };
+        }
+
+        function renderHistory(entries) {
+            const tbody = document.getElementById('history-tbody');
+            // entries ya viene ordenado del servidor (last_seen desc)
+            document.getElementById('history-count').textContent = `${entries.length} dispositivo${entries.length !== 1 ? 's' : ''}`;
+
+            // Reset select-all checkbox
+            const selectAll = document.getElementById('history-select-all');
+            if (selectAll) selectAll.checked = false;
+
+            if (entries.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="empty-state">Sin datos aún...</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = entries.map(e => {
+                const ls = formatLastSeen(e.last_seen);
+                return `
+                    <tr data-mac="${e.mac}">
+                        <td><input type="checkbox" class="history-row-cb" data-mac="${e.mac}" onclick="onRowCheckboxClick()"></td>
+                        <td><span class="mac-address">${e.mac}</span></td>
+                        <td><span class="hostname">${e.hostname || '-'}</span></td>
+                        <td>${e.ip || '-'}</td>
+                        <td class="last-seen-cell ${ls.cls}">${ls.text}</td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function toggleSelectAll(masterCb) {
+            document.querySelectorAll('.history-row-cb').forEach(cb => {
+                cb.checked = masterCb.checked;
+                cb.closest('tr').classList.toggle('selected-row', masterCb.checked);
+            });
+        }
+
+        function onRowCheckboxClick() {
+            const all  = document.querySelectorAll('.history-row-cb');
+            const checked = document.querySelectorAll('.history-row-cb:checked');
+            const master = document.getElementById('history-select-all');
+            master.checked = all.length > 0 && checked.length === all.length;
+            master.indeterminate = checked.length > 0 && checked.length < all.length;
+            // Highlight row
+            all.forEach(cb => cb.closest('tr').classList.toggle('selected-row', cb.checked));
+        }
+
+        async function clearHistory() {
+            const checked = document.querySelectorAll('.history-row-cb:checked');
+            if (checked.length === 0) {
+                alert('Selecciona al menos un dispositivo para eliminar.');
+                return;
+            }
+            const count = checked.length;
+            if (!confirm(`¿Eliminar ${count} dispositivo${count !== 1 ? 's' : ''} del historial?`)) return;
+
+            const macs = Array.from(checked).map(cb => cb.dataset.mac);
+            try {
+                const res = await fetch('/wifi/history', {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ macs })
+                });
+                const entries = await res.json();
+                _historyCache = entries;
+                renderHistory(entries);
+            } catch (e) {
+                console.error('Error eliminando del historial:', e);
+            }
+        }
+
+        // Load settings from localStorage
+        function loadSettings() {
+            const savedSettings = localStorage.getItem('wifiDashboardSettings');
+            if (savedSettings) {
+                const settings = JSON.parse(savedSettings);
+                autoRefreshEnabled = settings.autoRefresh || false;
+                currentSortColumn = settings.sortColumn || null;
+                currentSortDirection = settings.sortDirection || 'asc';
+                viewMode = settings.viewMode || 'all';
+            }
+        }
+
+        // Save settings to localStorage
+        function saveSettings() {
+            const settings = {
+                autoRefresh: autoRefreshEnabled,
+                sortColumn: currentSortColumn,
+                sortDirection: currentSortDirection,
+                viewMode: viewMode
+            };
+            localStorage.setItem('wifiDashboardSettings', JSON.stringify(settings));
+        }
+
+        function setViewMode(mode) {
+            viewMode = mode;
+            
+            // Map view modes to button IDs
+            const buttonIdMap = {
+                'all': 'btn-view-all',
+                'by-ap': 'btn-view-ap',
+                'by-iface': 'btn-view-iface'
+            };
+            
+            // Update button states - ensure all buttons can be active
+            document.querySelectorAll('.view-toggle-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            const activeButton = document.getElementById(buttonIdMap[mode]);
+            if (activeButton) {
+                activeButton.classList.add('active');
+            }
+            
+            // Immediately re-render with current data (no need to wait for fetch)
+            renderTables();
+            saveSettings();
+        }
+
+        function sortTable(column) {
+            // Toggle direction if clicking same column, otherwise default to ascending
+            if (currentSortColumn === column) {
+                currentSortDirection = currentSortDirection === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentSortColumn = column;
+                currentSortDirection = 'asc';
+            }
+
+            // Re-render tables with new sort (smooth update)
+            updateTables();
+            saveSettings();
+        }
+
+        function sortDataArray(data) {
+            if (!currentSortColumn) return data;
+            
+            return [...data].sort((a, b) => {
+                let aVal = a[currentSortColumn];
+                let bVal = b[currentSortColumn];
+
+                // Handle null/undefined values
+                if (aVal == null) aVal = '';
+                if (bVal == null) bVal = '';
+
+                // Convert to numbers if applicable
+                if (typeof aVal === 'number' && typeof bVal === 'number') {
+                    return currentSortDirection === 'asc' ? aVal - bVal : bVal - aVal;
+                }
+
+                // String comparison
+                aVal = String(aVal).toLowerCase();
+                bVal = String(bVal).toLowerCase();
+
+                if (currentSortDirection === 'asc') {
+                    return aVal < bVal ? -1 : aVal > bVal ? 1 : 0;
+                } else {
+                    return aVal > bVal ? -1 : aVal < bVal ? 1 : 0;
+                }
+            });
+        }
+
+        function getGroupedData() {
+            if (viewMode === 'all') {
+                return { 'all': clientsData };
+            } else if (viewMode === 'by-ap') {
+                const grouped = {};
+                clientsData.forEach(client => {
+                    if (!grouped[client.ap]) {
+                        grouped[client.ap] = [];
+                    }
+                    grouped[client.ap].push(client);
+                });
+                return grouped;
+            } else if (viewMode === 'by-iface') {
+                const grouped = {};
+                clientsData.forEach(client => {
+                    if (!grouped[client.iface]) {
+                        grouped[client.iface] = [];
+                    }
+                    grouped[client.iface].push(client);
+                });
+                return grouped;
+            }
+        }
+
+        function createTableStructure(groupKey, data) {
+            const tableId = `table-${groupKey.replace(/[^a-zA-Z0-9]/g, '-')}`;
+            const sortedData = sortDataArray(data);
+            
+            let html = '';
+            
+            if (viewMode !== 'all') {
+                let label = groupKey;
+                if (viewMode === 'by-ap') {
+                    label = `🏢 ${groupKey}`;
+                } else if (viewMode === 'by-iface') {
+                    label = `🔌 ${groupKey}`;
+                }
+                
+                html += `
+                    <div class="table-section-header">
+                        <div class="table-section-title">${label}</div>
+                        <div class="table-section-count" id="count-${tableId}">${sortedData.length} dispositivo${sortedData.length !== 1 ? 's' : ''}</div>
+                    </div>
+                `;
+            }
+            
+            html += `
+                <div class="table-container fade-in">
+                    <table id="${tableId}">
+                        <thead>
+                            <tr>
+                                <th class="sortable ${currentSortColumn === 'ap' ? 'sort-' + currentSortDirection : ''}" data-column="ap" onclick="sortTable('ap')">AP</th>
+                                <th class="sortable ${currentSortColumn === 'mac' ? 'sort-' + currentSortDirection : ''}" data-column="mac" onclick="sortTable('mac')">MAC</th>
+                                <th class="sortable ${currentSortColumn === 'hostname' ? 'sort-' + currentSortDirection : ''}" data-column="hostname" onclick="sortTable('hostname')">Hostname</th>
+                                <th class="sortable ${currentSortColumn === 'ip' ? 'sort-' + currentSortDirection : ''}" data-column="ip" onclick="sortTable('ip')">IP</th>
+                                <th class="sortable ${currentSortColumn === 'rssi_dbm' ? 'sort-' + currentSortDirection : ''}" data-column="rssi_dbm" onclick="sortTable('rssi_dbm')">RSSI (dBm)</th>
+                                <th class="sortable ${currentSortColumn === 'link_rate_mbps' ? 'sort-' + currentSortDirection : ''}" data-column="link_rate_mbps" onclick="sortTable('link_rate_mbps')">Rate (Mbps)</th>
+                                <th class="sortable ${currentSortColumn === 'iface' ? 'sort-' + currentSortDirection : ''}" data-column="iface" onclick="sortTable('iface')">Iface</th>
+                                <th class="sortable ${currentSortColumn === 'assoc_time' ? 'sort-' + currentSortDirection : ''}" data-column="assoc_time" onclick="sortTable('assoc_time')">Asociado</th>
+                                <th class="sortable ${currentSortColumn === 'rx_bytes' ? 'sort-' + currentSortDirection : ''}" data-column="rx_bytes" onclick="sortTable('rx_bytes')">RX</th>
+                                <th class="sortable ${currentSortColumn === 'tx_bytes' ? 'sort-' + currentSortDirection : ''}" data-column="tx_bytes" onclick="sortTable('tx_bytes')">TX</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            if (sortedData.length === 0) {
+                html += `
+                    <tr>
+                        <td colspan="11" class="empty-state">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"></path>
+                            </svg>
+                            <div>No hay clientes WiFi conectados</div>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                sortedData.forEach(c => {
+                    const rssiClass = getRSSIClass(c.rssi_dbm);
+                    const rowId = `row-${c.mac.replace(/:/g, '-')}`;
+                    html += `
+                        <tr id="${rowId}" data-mac="${c.mac}">
+                            <td data-field="ap"><span class="badge badge-primary">${c.ap}</span></td>
+                            <td data-field="mac"><span class="mac-address">${c.mac}</span></td>
+                            <td data-field="hostname"><span class="hostname">${c.hostname || "-"}</span></td>
+                            <td data-field="ip">${c.ip || "-"}</td>
+                            <td data-field="rssi_dbm" class="${rssiClass}">${c.rssi_dbm}</td>
+                            <td data-field="link_rate_mbps">${c.link_rate_mbps}</td>
+                            <td data-field="iface">${c.iface}</td>
+                            <td data-field="assoc_time"><span class="uptime">${formatUptime(c.assoc_time)}</span></td>
+                            <td data-field="rx_bytes">${(c.rx_bytes/1024/1024).toFixed(1)} MB</td>
+                            <td data-field="tx_bytes">${(c.tx_bytes/1024/1024).toFixed(1)} MB</td>
+                            <td>
+                                <button class="kick-btn" onclick="kickClient('${c.mac}', '${c.iface}', '${c.ap}')">
+                                    ⚠️ Kick
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+            
+            html += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            
+            return html;
+        }
+
+        function updateTables() {
+            const container = document.getElementById('tables-container');
+            const groupedData = getGroupedData();
+            const existingTables = new Set();
+            
+            // Get all existing table IDs
+            container.querySelectorAll('table[id^="table-"]').forEach(table => {
+                existingTables.add(table.id);
+            });
+            
+            const currentTableIds = new Set();
+            const sortedKeys = Object.keys(groupedData).sort();
+            
+            sortedKeys.forEach(groupKey => {
+                const tableId = `table-${groupKey.replace(/[^a-zA-Z0-9]/g, '-')}`;
+                currentTableIds.add(tableId);
+                const data = groupedData[groupKey];
+                const sortedData = sortDataArray(data);
+                
+                const existingTable = document.getElementById(tableId);
+                
+                if (!existingTable) {
+                    // Table doesn't exist, create it
+                    const section = document.createElement('div');
+                    section.className = 'table-section';
+                    section.id = `section-${tableId}`;
+                    section.innerHTML = createTableStructure(groupKey, data);
+                    container.appendChild(section);
+                } else {
+                    // Update existing table
+                    const tbody = existingTable.querySelector('tbody');
+                    
+                    // Update count if header exists
+                    const countElement = document.getElementById(`count-${tableId}`);
+                    if (countElement) {
+                        countElement.textContent = `${sortedData.length} dispositivo${sortedData.length !== 1 ? 's' : ''}`;
+                    }
+                    
+                    // Update table headers sort indicators
+                    existingTable.querySelectorAll('th.sortable').forEach(th => {
+                        const col = th.getAttribute('data-column');
+                        th.classList.remove('sort-asc', 'sort-desc');
+                        if (col === currentSortColumn) {
+                            th.classList.add('sort-' + currentSortDirection);
+                        }
+                    });
+                    
+                    if (sortedData.length === 0) {
+                        tbody.innerHTML = `
+                            <tr>
+                                <td colspan="11" class="empty-state">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"></path>
+                                    </svg>
+                                    <div>No hay clientes WiFi conectados</div>
+                                </td>
+                            </tr>
+                        `;
+                    } else {
+                        const existingRows = new Map();
+                        tbody.querySelectorAll('tr[data-mac]').forEach(row => {
+                            existingRows.set(row.getAttribute('data-mac'), row);
+                        });
+                        
+                        const newRowsMap = new Map();
+                        sortedData.forEach(c => {
+                            newRowsMap.set(c.mac, c);
+                        });
+                        
+                        // Remove rows that no longer exist
+                        existingRows.forEach((row, mac) => {
+                            if (!newRowsMap.has(mac)) {
+                                row.remove();
+                            }
+                        });
+                        
+                        // Update or add rows in correct order
+                        const fragment = document.createDocumentFragment();
+                        sortedData.forEach((c, index) => {
+                            const existingRow = existingRows.get(c.mac);
+                            
+                            if (existingRow) {
+                                // Update existing row
+                                const rssiClass = getRSSIClass(c.rssi_dbm);
+                                
+                                const apCell = existingRow.querySelector('[data-field="ap"]');
+                                if (apCell) apCell.innerHTML = `<span class="badge badge-primary">${c.ap}</span>`;
+                                
+                                const hostnameCell = existingRow.querySelector('[data-field="hostname"]');
+                                if (hostnameCell) hostnameCell.innerHTML = `<span class="hostname">${c.hostname || "-"}</span>`;
+                                
+                                const ipCell = existingRow.querySelector('[data-field="ip"]');
+                                if (ipCell) ipCell.textContent = c.ip || "-";
+                                
+                                const rssiCell = existingRow.querySelector('[data-field="rssi_dbm"]');
+                                if (rssiCell) {
+                                    rssiCell.className = rssiClass;
+                                    rssiCell.textContent = c.rssi_dbm;
+                                }
+                                
+                                const rateCell = existingRow.querySelector('[data-field="link_rate_mbps"]');
+                                if (rateCell) rateCell.textContent = c.link_rate_mbps;
+                                
+                                const ifaceCell = existingRow.querySelector('[data-field="iface"]');
+                                if (ifaceCell) ifaceCell.textContent = c.iface;
+                                
+                                const assocCell = existingRow.querySelector('[data-field="assoc_time"]');
+                                if (assocCell) assocCell.innerHTML = `<span class="uptime">${formatUptime(c.assoc_time)}</span>`;
+                                
+                                const rxCell = existingRow.querySelector('[data-field="rx_bytes"]');
+                                if (rxCell) rxCell.textContent = `${(c.rx_bytes/1024/1024).toFixed(1)} MB`;
+                                
+                                const txCell = existingRow.querySelector('[data-field="tx_bytes"]');
+                                if (txCell) txCell.textContent = `${(c.tx_bytes/1024/1024).toFixed(1)} MB`;
+                                
+                                fragment.appendChild(existingRow);
+                            } else {
+                                // Create new row
+                                const tr = document.createElement('tr');
+                                const rssiClass = getRSSIClass(c.rssi_dbm);
+                                const rowId = `row-${c.mac.replace(/:/g, '-')}`;
+                                tr.id = rowId;
+                                tr.setAttribute('data-mac', c.mac);
+                                tr.innerHTML = `
+                                    <td data-field="ap"><span class="badge badge-primary">${c.ap}</span></td>
+                                    <td data-field="mac"><span class="mac-address">${c.mac}</span></td>
+                                    <td data-field="hostname"><span class="hostname">${c.hostname || "-"}</span></td>
+                                    <td data-field="ip">${c.ip || "-"}</td>
+                                    <td data-field="rssi_dbm" class="${rssiClass}">${c.rssi_dbm}</td>
+                                    <td data-field="link_rate_mbps">${c.link_rate_mbps}</td>
+                                    <td data-field="iface">${c.iface}</td>
+                                    <td data-field="assoc_time"><span class="uptime">${formatUptime(c.assoc_time)}</span></td>
+                                    <td data-field="rx_bytes">${(c.rx_bytes/1024/1024).toFixed(1)} MB</td>
+                                    <td data-field="tx_bytes">${(c.tx_bytes/1024/1024).toFixed(1)} MB</td>
+                                    <td>
+                                        <button class="kick-btn" onclick="kickClient('${c.mac}', '${c.iface}', '${c.ap}')">
+                                            ⚠️ Kick
+                                        </button>
+                                    </td>
+                                `;
+                                fragment.appendChild(tr);
+                            }
+                        });
+                        
+                        tbody.innerHTML = '';
+                        tbody.appendChild(fragment);
+                    }
+                }
+            });
+            
+            // Remove tables that no longer exist
+            existingTables.forEach(tableId => {
+                if (!currentTableIds.has(tableId)) {
+                    const section = document.getElementById(`section-${tableId}`);
+                    if (section) section.remove();
+                }
+            });
+        }
+
+        function renderTables() {
+            // For initial render or view mode change, rebuild everything
+            const container = document.getElementById('tables-container');
+            container.innerHTML = '';
+            
+            const groupedData = getGroupedData();
+            const sortedKeys = Object.keys(groupedData).sort();
+            
+            sortedKeys.forEach(groupKey => {
+                const section = document.createElement('div');
+                section.className = 'table-section';
+                const tableId = `table-${groupKey.replace(/[^a-zA-Z0-9]/g, '-')}`;
+                section.id = `section-${tableId}`;
+                section.innerHTML = createTableStructure(groupKey, groupedData[groupKey]);
+                container.appendChild(section);
+            });
+        }
+
+        function toggleAutoRefresh() {
+            autoRefreshEnabled = !autoRefreshEnabled;
+            const toggle = document.getElementById('toggle-switch');
+            
+            if (autoRefreshEnabled) {
+                toggle.classList.add('active');
+                startAutoRefresh();
+            } else {
+                toggle.classList.remove('active');
+                stopAutoRefresh();
+            }
+            
+            saveSettings();
+        }
+
+        function startAutoRefresh() {
+            if (refreshInterval) clearInterval(refreshInterval);
+            refreshInterval = setInterval(loadClients, 5000);
+        }
+
+        function stopAutoRefresh() {
+            if (refreshInterval) {
+                clearInterval(refreshInterval);
+                refreshInterval = null;
+            }
+        }
+
+        function updateLastUpdateTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('es-ES', { 
+                hour: '2-digit', 
+                minute: '2-digit', 
+                second: '2-digit' 
+            });
+            document.getElementById('last-update-text').textContent = `Última actualización: ${timeString}`;
+        }
+
+        function getRSSIClass(rssi) {
+            if (rssi >= -50) return 'rssi-good';
+            if (rssi >= -70) return 'rssi-medium';
+            return 'rssi-bad';
+        }
+
+        function calculateStats(data) {
+            const totalClients = data.length;
+            const apsMap = {};
+            
+            // Count clients per AP
+            data.forEach(client => {
+                if (!apsMap[client.ap]) {
+                    apsMap[client.ap] = 0;
+                }
+                apsMap[client.ap]++;
+            });
+            
+            const activeAPs = Object.keys(apsMap).length;
+
+            // Update total clients and active APs
+            document.getElementById('total-clients').textContent = totalClients;
+            document.getElementById('active-aps').textContent = activeAPs;
+            
+            // Get stats container
+            const statsContainer = document.getElementById('stats-container');
+            
+            // Remove existing AP cards (keep first two cards)
+            const existingCards = statsContainer.querySelectorAll('.stat-card');
+            for (let i = existingCards.length - 1; i >= 2; i--) {
+                existingCards[i].remove();
+            }
+            
+            // Add a card for each AP
+            Object.keys(apsMap).sort().forEach(ap => {
+                const card = document.createElement('div');
+                card.className = 'stat-card';
+                card.innerHTML = `
+                    <div class="stat-label">🏢 ${ap}</div>
+                    <div class="stat-value">${apsMap[ap]} dispositivo${apsMap[ap] !== 1 ? 's' : ''}</div>
+                `;
+                statsContainer.appendChild(card);
+            });
+        }
+
+        let isFirstLoad = true;
+
+        async function loadClients() {
+            try {
+                const res = await fetch("/wifi/clients");
+                const data = await res.json();
+                
+                clientsData = data;
+                
+                // Update device history
+                updateHistory();
+                
+                // First load or view mode change needs full render, updates use updateTables
+                if (isFirstLoad) {
+                    renderTables();
+                    isFirstLoad = false;
+                } else {
+                    updateTables();
+                }
+                
+                calculateStats(data);
+                updateLastUpdateTime();
+            } catch (error) {
+                console.error('Error loading clients:', error);
+            }
+        }
+
+        async function manualRefresh() {
+            const btn = document.getElementById('refresh-btn');
+            btn.classList.add('loading');
+            btn.innerHTML = '<span class="spinner"></span><span>Actualizando...</span>';
+            
+            await loadClients();
+            
+            setTimeout(() => {
+                btn.classList.remove('loading');
+                btn.innerHTML = '<span>🔄</span><span>Actualizar</span>';
+            }, 500);
+        }
+
+        async function kickClient(mac, iface, ap) {
+            if (!confirm(`¿Desconectar cliente ${mac} en ${ap}?`)) return;
+            
+            try {
+                const res = await fetch("/wifi/kick", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ mac, iface, ap })
+                });
+                const data = await res.json();
+                
+                if (data.status === "error") {
+                    alert("❌ Error: " + data.msg);
+                } else {
+                    alert("✅ Cliente desconectado correctamente");
+                    loadClients();
+                }
+            } catch (error) {
+                alert("❌ Error al desconectar cliente");
+                console.error(error);
+            }
+        }
+
+        // Initialize
+        loadSettings();
+        fetchAndRenderHistory();
+        
+        // Set initial toggle state based on loaded settings
+        const toggle = document.getElementById('toggle-switch');
+        if (autoRefreshEnabled) {
+            toggle.classList.add('active');
+        }
+        
+        // Restore view mode button state
+        const buttonIdMap = {
+            'all': 'btn-view-all',
+            'by-ap': 'btn-view-ap',
+            'by-iface': 'btn-view-iface'
+        };
+        
+        document.querySelectorAll('.view-toggle-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        const savedViewButton = document.getElementById(buttonIdMap[viewMode]);
+        if (savedViewButton) {
+            savedViewButton.classList.add('active');
+        }
+        
+        loadClients();
+        
+        if (autoRefreshEnabled) {
+            startAutoRefresh();
+        }
+
+        // ── Timers del historial ─────────────────────────────────────────────
+        // Cada 60s pide datos frescos al servidor (captura nuevos dispositivos)
+        setInterval(fetchAndRenderHistory, 60_000);
+        // Cada 60s recalcula los textos "Hace X min" sin petición de red
+        setInterval(refreshLastSeenTexts, 60_000);
+    </script>
+</body>
+</html>

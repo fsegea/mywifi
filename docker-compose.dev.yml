@@ -1,0 +1,13 @@
+services:
+  backend:
+    build: .
+    container_name: mywifi
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./app:/app        # hot-reload de código
+      - ./data:/data      # historial persistente (device_history.json)
+    environment:
+      - FLASK_ENV=development
+      - HISTORY_FILE=/data/device_history.json
+    command: python api.py  # sobreescribe el CMD del Dockerfile (gunicorn)
