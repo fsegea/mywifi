@@ -7,6 +7,6 @@ docker compose up -d
 
 #Instrucciones para crear la imagen final para Docker Hub
 
-docker build -t fsegea/wifi-backend:latest .
+docker build -t fsegea/mywifi:latest .
 docker login
-docker push fsegea/wifi-backend:latest
+docker push fsegea/mywif:latest
